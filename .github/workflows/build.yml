@@ -42,9 +42,10 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: venus kernel build ${{ github.run_number }}
-          body: "Image + boot_v4.img (stock ramdisk + AVB preserved)"
+          body: "Image + boot_v5.img (stock ramdisk + AVB preserved)"
           files: |
             /home/runner/Image
-            /home/runner/boot_v4.img
+            /home/runner/boot_v5.img
             /home/runner/build.log
             /home/runner/config-check.txt
+
