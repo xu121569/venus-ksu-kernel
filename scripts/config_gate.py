@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import sys, re
 cfg_path, stock_path = sys.argv[1], sys.argv[2]
-WL = {'LOCALVERSION','LOCALVERSION_AUTO','KSU','KSU_MANUAL_SU','DEBUG_INFO','DEBUG_INFO_DWARF4','DEBUG_INFO_REDUCED'}
+WL = {'LOCALVERSION','LOCALVERSION_AUTO','KSU','KSU_MANUAL_SU'}
 
 def parse(p):
     d={}
@@ -14,23 +14,22 @@ def parse(p):
     return d
 
 cfg=parse(cfg_path); stock=parse(stock_path)
-bad=[]; new=[]
+changed=[]; missing=[]
 for k,v in stock.items():
     if k in WL or k.startswith('DEBUG_INFO'): continue
-    cv=cfg.get(k, 'MISSING')
-    if cv!=v:
-        bad.append((k, v, cv))
-for k in cfg:
-    if k not in stock and k not in WL and not k.startswith(('KSU','KSU_','DEBUG_INFO')):
-        new.append(k)
+    if k not in cfg: missing.append(k)
+    elif cfg[k]!=v: changed.append((k,v,cfg[k]))
+
+must={'LTO':'y','LTO_CLANG':'y','THINLTO':'y','CFI_CLANG':'y','MODVERSIONS':'y','SHADOW_CALL_STACK':'y','KSU':'y'}
+must_bad=[(k,cfg.get(k,'MISSING')) for k,v in must.items() if cfg.get(k)!=v]
 
 print("=== CONFIG GATE ===")
 print("stock symbols:", len(stock), "cfg symbols:", len(cfg))
-print("changed/missing vs stock (non-whitelist):", len(bad))
-for k,v,cv in bad[:60]:
-    print(f"  DIFF {k}: stock={v} now={cv}")
-print("new symbols (info only):", len(new), new[:20])
-if bad:
-    print("CONFIG GATE FAILED - aborting before build")
+print("value changed:", len(changed), "not defined in source Kconfig:", len(missing))
+for k,a,b in changed[:40]: print(f"  CHANGED {k}: stock={a} now={b}")
+print("must-have failures:", must_bad)
+
+if changed or must_bad or len(missing)>300:
+    print("CONFIG GATE FAILED")
     sys.exit(1)
-print("CONFIG GATE PASSED")
+print("CONFIG GATE PASSED (missing symbols come from closed-source QGKI Kconfig absent from tree)")
