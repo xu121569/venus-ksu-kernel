@@ -21,9 +21,9 @@ def unset(sym):
 # 精确匹配出厂版本串
 setv('LOCALVERSION', '"-qgki-gcc3ec22f5061"')
 unset('LOCALVERSION_AUTO')
-# 集成 SukiSU（manual su）
+# 集成 SukiSU（manual su），关闭 KPM 动态代码热补丁以排除稳定性风险
 setv('KSU','y'); setv('KSU_MANUAL_SU','y')
-# 仅关闭调试信息以缩短编译，不改变代码生成/符号CRC
-unset('DEBUG_INFO'); unset('DEBUG_INFO_DWARF4'); unset('DEBUG_INFO_REDUCED')
+unset('KPM'); unset('KSU_DEBUG')
+# 不改动 DEBUG_INFO / LTO / CFI / MODVERSIONS，完全保留原厂值
 open(p,'w').write('\n'.join(lines)+'\n')
-print('patched v5')
+print('patched v6')
