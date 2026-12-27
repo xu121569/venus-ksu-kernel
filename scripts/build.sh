@@ -13,7 +13,17 @@ python3 "$SCRIPT_DIR/scripts/patch_config.py" out/.config
 MAKEARGS="O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CC=clang CLANG_TRIPLE=aarch64-linux-gnu- LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip LLVM_IAS=1 DISABLE_WRAPPER=1"
 
 make $MAKEARGS olddefconfig
-make $MAKEARGS -j"$(nproc)" Image 2>&1 | tee "$HOME/build.log" | tail -n 80
+
+set +e
+make $MAKEARGS -j"$(nproc)" Image > "$HOME/build.log" 2>&1
+RC=$?
+set -e
+if [ $RC -ne 0 ]; then
+  echo "build failed rc=$RC, tail of log:"
+  tail -n 200 "$HOME/build.log"
+  exit $RC
+fi
+tail -n 40 "$HOME/build.log"
 
 cp out/arch/arm64/boot/Image "$HOME/Image"
 ls -lh "$HOME/Image"
