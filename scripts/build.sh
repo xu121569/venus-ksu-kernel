@@ -6,6 +6,7 @@ export PATH=$HOME/clang/bin:$PATH
 KDIR=$HOME/k/kernel
 cd "$KDIR"
 
+echo "=== disk before ==="; df -h / ; free -m
 mkdir -p out
 cp $HOME/k/config_now.txt out/.config
 python3 "$SCRIPT_DIR/scripts/patch_config.py" out/.config
@@ -19,11 +20,15 @@ make $MAKEARGS -j"$(nproc)" Image > "$HOME/build.log" 2>&1
 RC=$?
 set -e
 if [ $RC -ne 0 ]; then
-  echo "build failed rc=$RC, tail of log:"
-  tail -n 200 "$HOME/build.log"
+  echo "=== build failed rc=$RC ==="
+  df -h / ; free -m
+  grep -n -B4 -A8 "Error\|error:" "$HOME/build.log" | tail -n 150
+  echo "=== tail ==="
+  tail -n 60 "$HOME/build.log"
   exit $RC
 fi
-tail -n 40 "$HOME/build.log"
+tail -n 30 "$HOME/build.log"
+echo "=== disk after ==="; df -h /
 
 cp out/arch/arm64/boot/Image "$HOME/Image"
 ls -lh "$HOME/Image"
