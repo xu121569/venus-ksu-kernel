@@ -9,6 +9,10 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: free-disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift || true
+          df -h /
       - name: deps
         run: |
           sudo apt-get update -qq
@@ -21,13 +25,16 @@ jobs:
           ls -lh /tmp/src.tar.gz
           mkdir -p "$HOME/k"
           tar -xzf /tmp/src.tar.gz -C "$HOME/k"
-          ls -lh "$HOME/k/boot_stock.img" "$HOME/k/kernel/Makefile"
+          rm -f /tmp/src.tar.gz
+          df -h /
       - name: fetch-clang
         run: |
           curl -L --retry 5 --retry-delay 5 -o /tmp/clang.tar.gz https://github.com/prorooter007/android_prebuilts_clang_host_linux-x86_clang-6877366/archive/refs/heads/master.tar.gz
           mkdir -p "$HOME/clang"
           tar -xzf /tmp/clang.tar.gz -C "$HOME/clang" --strip-components=1
+          rm -f /tmp/clang.tar.gz
           "$HOME/clang/bin/clang" --version
+          df -h /
       - name: build
         run: bash scripts/build.sh
       - name: release
@@ -35,7 +42,7 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: venus kernel build ${{ github.run_number }}
-          body: "auto build: Image + boot_v4.img (stock ramdisk + AVB preserved)"
+          body: "Image + boot_v4.img (stock ramdisk + AVB preserved)"
           files: |
             /home/runner/Image
             /home/runner/boot_v4.img
